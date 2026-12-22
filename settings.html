@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Settings Center | NEXORA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="nexora-ui.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="nexora-core.js"></script>
+</head>
+<body class="nx-subpage">
+  <div class="nx-shell">
+    <div id="nx-nav-mount"></div>
+    <main class="nx-main">
+      <div class="nx-container" style="max-width: 780px;">
+        <div class="nx-page-head">
+          <div>
+            <h1 class="nx-title">Pusat Pengaturan</h1>
+            <p class="nx-subtitle">Kelola profil, tampilan, bahasa, dan keamanan akun Anda.</p>
+          </div>
+        </div>
+
+        <div id="setNotice" class="nx-notice" style="display:none; margin-bottom:16px;"></div>
+
+        <div class="nx-card" style="margin-bottom:20px;">
+          <h2 class="nx-card-title">Profil Akun</h2>
+          <form id="profileForm" class="nx-form" style="margin-top:14px;">
+            <div class="nx-field">
+              <label for="displayName">Nama Tampilan</label>
+              <input type="text" id="displayName" class="nx-input" placeholder="Nama Anda">
+            </div>
+            <div class="nx-field">
+              <label for="avatarUrl">URL Avatar</label>
+              <input type="url" id="avatarUrl" class="nx-input" placeholder="https://...">
+            </div>
+            <button type="submit" class="nx-btn nx-btn-primary">Simpan Profil</button>
+          </form>
+        </div>
+
+        <div class="nx-card" style="margin-bottom:20px;">
+          <h2 class="nx-card-title">Preferensi Tampilan &amp; Notifikasi</h2>
+          <form id="prefForm" class="nx-form" style="margin-top:14px;">
+            <div class="nx-grid-2">
+              <div class="nx-field">
+                <label for="prefTheme">Tema</label>
+                <select id="prefTheme" class="nx-input">
+                  <option value="dark">Dark Mode</option>
+                  <option value="light">Light Mode</option>
+                </select>
+              </div>
+              <div class="nx-field">
+                <label for="prefLang">Bahasa</label>
+                <select id="prefLang" class="nx-input">
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+            </div>
+            <label style="display:flex; align-items:center; gap:10px; font-size:0.92rem; cursor:pointer;">
+              <input type="checkbox" id="prefNotif" checked>
+              <span>Aktifkan notifikasi pembaruan resource</span>
+            </label>
+            <button type="submit" class="nx-btn nx-btn-primary">Simpan Preferensi</button>
+          </form>
+        </div>
+
+        <div class="nx-card">
+          <h2 class="nx-card-title">Keamanan &amp; Sesi</h2>
+          <p class="nx-muted" style="margin-top:6px;">Keluar dari semua sesi aktif atau hubungi admin untuk penghapusan akun permanen.</p>
+          <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+            <button type="button" id="btnSignOut" class="nx-btn nx-btn-danger">Keluar dari Akun</button>
+            <a href="reset-password.html" class="nx-btn nx-btn-ghost">Ganti Password</a>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div id="nx-footer-mount"></div>
+  </div>
+  <script>
+    (async function () {
+      const notice = document.getElementById('setNotice');
+      const showMsg = (msg, type = 'info') => {
+        notice.textContent = msg;
+        notice.className = 'nx-notice ' + (type === 'error' ? 'nx-notice-error' : type === 'success' ? 'nx-notice-success' : '');
+        notice.style.display = 'block';
+      };
+
+      const themeSel = document.getElementById('prefTheme');
+      const savedTheme = (localStorage.getItem('nexora-theme') || localStorage.getItem('nx_theme')) || 'dark';
+      themeSel.value = savedTheme;
+
+      const sb = window.NEXORA && window.NEXORA.sb;
+      let session = null;
+      if (sb && window.NEXORA.configured) {
+        const res = await sb.auth.getSession();
+        session = res.data.session;
+        if (session) {
+          const { data: prof } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+          if (prof) {
+            document.getElementById('displayName').value = prof.display_name || '';
+            document.getElementById('avatarUrl').value = prof.avatar_url || '';
+          }
+          const { data: prefs } = await sb.from('user_settings').select('*').eq('user_id', session.user.id).single();
+          if (prefs) {
+            themeSel.value = prefs.theme || savedTheme;
+            document.getElementById('prefLang').value = prefs.language || 'id';
+            document.getElementById('prefNotif').checked = prefs.notifications !== false;
+          }
+        }
+      }
+
+      document.getElementById('profileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!session) return showMsg('Silakan login terlebih dahulu untuk menyimpan profil ke server.', 'error');
+        const { error } = await sb.from('profiles').upsert({
+          id: session.user.id,
+          display_name: document.getElementById('displayName').value.trim(),
+          avatar_url: document.getElementById('avatarUrl').value.trim()
+        });
+        if (error) return showMsg(error.message, 'error');
+        showMsg('Profil berhasil diperbarui.', 'success');
+      });
+
+      document.getElementById('prefForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const theme = themeSel.value;
+        localStorage.setItem('nexora-theme', theme); localStorage.setItem('nx_theme', theme);
+        document.documentElement.setAttribute('data-theme', theme);
+        if (session) {
+          await sb.from('user_settings').upsert({
+            user_id: session.user.id,
+            theme,
+            language: document.getElementById('prefLang').value,
+            notifications: document.getElementById('prefNotif').checked
+          });
+        }
+        showMsg('Preferensi tampilan berhasil disimpan.', 'success');
+      });
+
+      document.getElementById('btnSignOut').addEventListener('click', async () => {
+        if (sb && session) {
+          await sb.auth.signOut({ scope: 'global' });
+        }
+        location.href = 'auth.html';
+      });
+    })();
+  </script>
+</body>
+</html>

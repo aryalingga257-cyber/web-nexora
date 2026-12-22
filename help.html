@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Help Center | NEXORA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="nexora-ui.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="nexora-core.js"></script>
+</head>
+<body class="nx-subpage">
+  <div class="nx-shell">
+    <div id="nx-nav-mount"></div>
+    <main class="nx-main">
+      <div class="nx-container" style="max-width: 820px;">
+        <div class="nx-page-head">
+          <div>
+            <h1 class="nx-title">Pusat Bantuan</h1>
+            <p class="nx-subtitle">Panduan singkat penggunaan dan pemecahan masalah umum di NEXORA.</p>
+          </div>
+        </div>
+        <div class="nx-card nx-prose">
+          <h2>Pertanyaan Umum</h2>
+    <h3>Bagaimana cara mengaktifkan login &amp; database?</h3>
+    <p>Jalankan file <code>supabase-schema.sql</code> di SQL Editor Supabase Anda, lalu masukkan URL dan Anon Key proyek ke dalam file <code>supabase-config.js</code>.</p>
+    <h3>Lupa password akun?</h3>
+    <p>Buka halaman <a href="auth.html" style="color:var(--nx-accent);">Login</a>, pilih tab <strong>Lupa Password</strong>, lalu masukkan email Anda untuk menerima tautan reset.</p>
+    <h3>Butuh bantuan lebih lanjut?</h3>
+    <p>Silakan hubungi tim pengelola NEXORA melalui kanal resmi yang tertera di halaman utama.</p>
+        </div>
+      </div>
+    </main>
+    <div id="nx-footer-mount"></div>
+  </div>
+</body>
+</html>

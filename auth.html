@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Login &amp; Register | NEXORA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="nexora-ui.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="nexora-core.js"></script>
+</head>
+<body class="nx-subpage">
+  <div class="nx-shell">
+    <div id="nx-nav-mount"></div>
+    <main class="nx-main">
+      <div class="nx-container" style="max-width: 520px; margin-top: 24px;">
+        <div class="nx-card">
+          <div class="nx-card-header">
+            <div>
+              <h1 class="nx-title">Akses Akun NEXORA</h1>
+              <p class="nx-subtitle">Masuk atau daftar untuk menyimpan favorit, riwayat, dan preferensi Anda.</p>
+            </div>
+          </div>
+
+          <div class="nx-tabs" id="authTabs">
+            <button class="nx-tab active" data-tab="login">Masuk</button>
+            <button class="nx-tab" data-tab="register">Daftar</button>
+            <button class="nx-tab" data-tab="reset">Lupa Password</button>
+          </div>
+
+          <div id="authNotice" class="nx-notice" style="display:none; margin-bottom:16px;"></div>
+
+          <!-- Login Form -->
+          <form id="loginForm" class="nx-form">
+            <div class="nx-field">
+              <label for="loginEmail">Email</label>
+              <input type="email" id="loginEmail" class="nx-input" placeholder="nama@email.com" required>
+            </div>
+            <div class="nx-field">
+              <label for="loginPassword">Password</label>
+              <input type="password" id="loginPassword" class="nx-input" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="nx-btn nx-btn-primary" style="width:100%;">Masuk</button>
+          </form>
+
+          <!-- Register Form -->
+          <form id="registerForm" class="nx-form" style="display:none;">
+            <div class="nx-field">
+              <label for="regName">Nama Tampilan</label>
+              <input type="text" id="regName" class="nx-input" placeholder="Nama lengkap atau panggilan" required>
+            </div>
+            <div class="nx-field">
+              <label for="regEmail">Email</label>
+              <input type="email" id="regEmail" class="nx-input" placeholder="nama@email.com" required>
+            </div>
+            <div class="nx-field">
+              <label for="regPassword">Password</label>
+              <input type="password" id="regPassword" class="nx-input" placeholder="Minimal 6 karakter" minlength="6" required>
+            </div>
+            <button type="submit" class="nx-btn nx-btn-primary" style="width:100%;">Buat Akun</button>
+          </form>
+
+          <!-- Reset Form -->
+          <form id="resetForm" class="nx-form" style="display:none;">
+            <div class="nx-field">
+              <label for="resetEmail">Email Terdaftar</label>
+              <input type="email" id="resetEmail" class="nx-input" placeholder="nama@email.com" required>
+            </div>
+            <button type="submit" class="nx-btn nx-btn-primary" style="width:100%;">Kirim Link Reset Password</button>
+          </form>
+
+          <div class="nx-divider"><span>atau lanjutkan dengan</span></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <button type="button" class="nx-btn nx-btn-ghost" id="btnGoogle">Google</button>
+            <button type="button" class="nx-btn nx-btn-ghost" id="btnFacebook">Facebook</button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div id="nx-footer-mount"></div>
+  </div>
+
+  <script>
+    (function () {
+      const notice = document.getElementById('authNotice');
+      const showMsg = (msg, type = 'info') => {
+        notice.textContent = msg;
+        notice.className = 'nx-notice ' + (type === 'error' ? 'nx-notice-error' : type === 'success' ? 'nx-notice-success' : '');
+        notice.style.display = 'block';
+      };
+
+      const tabs = document.querySelectorAll('#authTabs .nx-tab');
+      const forms = {
+        login: document.getElementById('loginForm'),
+        register: document.getElementById('registerForm'),
+        reset: document.getElementById('resetForm')
+      };
+
+      tabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          btn.classList.add('active');
+          const key = btn.dataset.tab;
+          Object.keys(forms).forEach(k => forms[k].style.display = k === key ? 'flex' : 'none');
+          notice.style.display = 'none';
+        });
+      });
+
+      const sb = window.NEXORA && window.NEXORA.sb;
+      if (!window.NEXORA || !window.NEXORA.configured) {
+        showMsg('Mode Preview: Konfigurasi Supabase belum diisi di supabase-config.js. Fitur autentikasi akan aktif setelah URL dan Anon Key diisi.', 'info');
+      }
+
+      forms.login.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb) return showMsg('Supabase belum dikonfigurasi.', 'error');
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) return showMsg(error.message, 'error');
+        showMsg('Berhasil masuk! Mengalihkan ke dashboard...', 'success');
+        setTimeout(() => location.href = 'dashboard.html', 800);
+      });
+
+      forms.register.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb) return showMsg('Supabase belum dikonfigurasi.', 'error');
+        const display_name = document.getElementById('regName').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const password = document.getElementById('regPassword').value;
+        const { error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { display_name } }
+        });
+        if (error) return showMsg(error.message, 'error');
+        showMsg('Pendaftaran berhasil! Silakan cek email Anda untuk verifikasi.', 'success');
+      });
+
+      forms.reset.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb) return showMsg('Supabase belum dikonfigurasi.', 'error');
+        const email = document.getElementById('resetEmail').value.trim();
+        const redirectTo = location.origin + location.pathname.replace('auth.html', 'reset-password.html');
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) return showMsg(error.message, 'error');
+        showMsg('Link reset password telah dikirim ke email Anda.', 'success');
+      });
+
+      const oauthLogin = async (provider) => {
+        if (!sb) return showMsg('Supabase belum dikonfigurasi.', 'error');
+        const { error } = await sb.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: location.origin + location.pathname.replace('auth.html', 'dashboard.html') }
+        });
+        if (error) showMsg(error.message, 'error');
+      };
+
+      document.getElementById('btnGoogle').addEventListener('click', () => oauthLogin('google'));
+      document.getElementById('btnFacebook').addEventListener('click', () => oauthLogin('facebook'));
+    })();
+  </script>
+</body>
+</html>

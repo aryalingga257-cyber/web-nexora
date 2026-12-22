@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My Dashboard | NEXORA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="nexora-ui.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="nexora-core.js"></script>
+</head>
+<body class="nx-subpage">
+  <div class="nx-shell">
+    <div id="nx-nav-mount"></div>
+    <main class="nx-main">
+      <div class="nx-container">
+        <div class="nx-page-head">
+          <div>
+            <h1 class="nx-title">Dashboard Saya</h1>
+            <p class="nx-subtitle" id="dashSubtitle">Ringkasan akun, favorit, dan aktivitas terbaru Anda di NEXORA.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="favorites.html" class="nx-btn nx-btn-ghost">Lihat Favorit</a>
+            <a href="settings.html" class="nx-btn nx-btn-primary">Pengaturan</a>
+          </div>
+        </div>
+
+        <div class="nx-stats-grid">
+          <div class="nx-card nx-stat">
+            <span class="nx-stat-label">Total Favorit</span>
+            <strong class="nx-stat-value" id="statFav">0</strong>
+          </div>
+          <div class="nx-card nx-stat">
+            <span class="nx-stat-label">Aktivitas Tercatat</span>
+            <strong class="nx-stat-value" id="statAct">0</strong>
+          </div>
+          <div class="nx-card nx-stat">
+            <span class="nx-stat-label">Status Akun</span>
+            <strong class="nx-stat-value" id="statRole" style="font-size:1.35rem;">Guest</strong>
+          </div>
+        </div>
+
+        <div class="nx-grid-2" style="margin-top:20px;">
+          <div class="nx-card">
+            <h2 class="nx-card-title">Akses Cepat</h2>
+            <p class="nx-muted">Navigasi cepat ke halaman utama NEXORA.</p>
+            <div style="display:grid; gap:10px; margin-top:14px;">
+              <a href="index.html" class="nx-btn nx-btn-ghost" style="justify-content:flex-start;">Beranda Profil &amp; Resource</a>
+              <a href="business.html" class="nx-btn nx-btn-ghost" style="justify-content:flex-start;">Halaman Bisnis</a>
+              <a href="activity.html" class="nx-btn nx-btn-ghost" style="justify-content:flex-start;">Riwayat Aktivitas</a>
+              <a href="admin.html" class="nx-btn nx-btn-ghost" style="justify-content:flex-start;">Admin Dashboard</a>
+            </div>
+          </div>
+
+          <div class="nx-card">
+            <h2 class="nx-card-title">Aktivitas Terbaru</h2>
+            <div id="dashActivityList" class="nx-list" style="margin-top:12px;">
+              <div class="nx-empty">Memuat data...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div id="nx-footer-mount"></div>
+  </div>
+  <script>
+    (async function () {
+      const list = document.getElementById('dashActivityList');
+      const favCount = document.getElementById('statFav');
+      const actCount = document.getElementById('statAct');
+      const roleEl = document.getElementById('statRole');
+
+      if (!window.NEXORA || !window.NEXORA.configured) {
+        list.innerHTML = '<div class="nx-empty">Mode preview aktif. Hubungkan Supabase di supabase-config.js untuk sinkronisasi akun.</div>';
+        return;
+      }
+
+      const sb = window.NEXORA.sb;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        list.innerHTML = '<div class="nx-empty">Silakan <a href="auth.html" style="color:var(--nx-accent);">login</a> untuk melihat statistik dan aktivitas Anda.</div>';
+        return;
+      }
+
+      const user = session.user;
+      const { data: profile } = await sb.from('profiles').select('display_name, role').eq('id', user.id).single();
+      if (profile) {
+        document.getElementById('dashSubtitle').textContent = 'Selamat datang kembali, ' + (profile.display_name || user.email) + '.';
+        roleEl.textContent = (profile.role || 'user').toUpperCase();
+      }
+
+      const { count: fCount } = await sb.from('favorites').select('*', { count: 'exact', head: true }).eq('user_id', user.id);
+      favCount.textContent = fCount || 0;
+
+      const { data: acts, count: aCount } = await sb.from('activity_history').select('*', { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(5);
+      actCount.textContent = aCount || 0;
+
+      if (!acts || acts.length === 0) {
+        list.innerHTML = '<div class="nx-empty">Belum ada aktivitas tercatat.</div>';
+      } else {
+        list.innerHTML = acts.map(a => `
+          <div class="nx-list-item">
+            <div>
+              <strong>${a.action || 'Aktivitas'}</strong>
+              <div class="nx-muted" style="font-size:0.82rem;">${a.resource_title || a.details || '-'}</div>
+            </div>
+            <span class="nx-badge">${new Date(a.created_at).toLocaleDateString('id-ID')}</span>
+          </div>
+        `).join('');
+      }
+    })();
+  </script>
+</body>
+</html>

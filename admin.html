@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Dashboard | NEXORA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="nexora-ui.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="nexora-core.js"></script>
+</head>
+<body class="nx-subpage">
+  <div class="nx-shell">
+    <div id="nx-nav-mount"></div>
+    <main class="nx-main">
+      <div class="nx-container">
+        <div class="nx-page-head">
+          <div>
+            <h1 class="nx-title">Admin Dashboard</h1>
+            <p class="nx-subtitle">Panel manajemen pengguna dan aktivitas sistem NEXORA.</p>
+          </div>
+          <span class="nx-badge">Role: Admin</span>
+        </div>
+
+        <div id="adminNotice" class="nx-notice" style="display:none; margin-bottom:16px;"></div>
+
+        <div class="nx-card">
+          <h2 class="nx-card-title">Daftar Pengguna Terdaftar</h2>
+          <div id="adminUsers" class="nx-list" style="margin-top:14px;">
+            <div class="nx-empty">Memeriksa hak akses admin...</div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div id="nx-footer-mount"></div>
+  </div>
+  <script>
+    (async function () {
+      const box = document.getElementById('adminUsers');
+      const notice = document.getElementById('adminNotice');
+      if (!window.NEXORA || !window.NEXORA.configured) {
+        notice.textContent = 'Mode preview aktif. Konfigurasi Supabase diperlukan untuk mengakses data admin.';
+        notice.style.display = 'block';
+        box.innerHTML = '<div class="nx-empty">Tidak ada koneksi database.</div>';
+        return;
+      }
+      const sb = window.NEXORA.sb;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        box.innerHTML = '<div class="nx-empty">Akses ditolak. Silakan <a href="auth.html" style="color:var(--nx-accent);">login</a> sebagai admin.</div>';
+        return;
+      }
+      const { data: me } = await sb.from('profiles').select('role').eq('id', session.user.id).single();
+      if (!me || me.role !== 'admin') {
+        box.innerHTML = '<div class="nx-empty">Akses terbatas. Halaman ini hanya dapat diakses oleh akun dengan role <strong>admin</strong>.</div>';
+        return;
+      }
+      const { data: users } = await sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(50);
+      if (!users || users.length === 0) {
+        box.innerHTML = '<div class="nx-empty">Belum ada pengguna terdaftar.</div>';
+        return;
+      }
+      box.innerHTML = users.map(u => `
+        <div class="nx-list-item">
+          <div>
+            <strong>${u.display_name || 'Tanpa Nama'}</strong>
+            <div class="nx-muted" style="font-size:0.82rem;">${u.email || u.id}</div>
+          </div>
+          <span class="nx-badge">${(u.role || 'user').toUpperCase()}</span>
+        </div>
+      `).join('');
+    })();
+  </script>
+</body>
+</html>
